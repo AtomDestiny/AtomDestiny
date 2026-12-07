@@ -24,6 +24,8 @@ public class AtomDestinyTarget : TargetRules
         else if (Platform == UnrealTargetPlatform.Win64)
         {
             AdditionalCompilerArguments += "/wd4250";
+            // MSVC 14.5x: C4864 in Engine Misc/Attribute.h (dependent template name)
+            AdditionalCompilerArguments += " /wd4864";
         }
 
         ExtraModuleNames.Add("AtomDestiny");
