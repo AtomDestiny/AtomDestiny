@@ -22,6 +22,8 @@ public:
     void Attack() override;
 
 private:
+    bool TryResolveAnimator();
+
     TWeakObjectPtr<UAnimInstance> m_animation;
     FBoolProperty* m_isWalkingProperty = nullptr;
 };

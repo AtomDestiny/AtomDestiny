@@ -4,32 +4,55 @@
 
 #include <Components/SkeletalMeshComponent.h>
 
+bool UHunterAnimation::TryResolveAnimator()
+{
+    if (m_animation.IsValid() && m_isWalkingProperty != nullptr)
+        return true;
+
+    if (!m_skeletalMeshComponent.IsValid())
+        return false;
+
+    UAnimInstance* animInstance = m_skeletalMeshComponent->GetAnimInstance();
+    if (animInstance == nullptr)
+        return false;
+
+    m_animation = animInstance;
+
+    if (m_isWalkingProperty == nullptr)
+        m_isWalkingProperty = FindFProperty<FBoolProperty>(animInstance->GetClass(), TEXT("IsWalking"));
+
+    return m_isWalkingProperty != nullptr;
+}
+
 void UHunterAnimation::InitializeComponent()
 {
     Super::InitializeComponent();
 
-    // Unit logic can call Walk() from its BeginPlay before ours, so resolve the animator before any BeginPlay
+    // Unit logic may call Walk() from BeginPlay before the anim instance exists; resolve when possible.
     check(m_skeletalMeshComponent.IsValid());
-    m_animation = m_skeletalMeshComponent->GetAnimInstance();
-
-    check(m_animation.IsValid());
-    m_isWalkingProperty = FindFieldChecked<FBoolProperty>(m_animation->GetClass(), TEXT("IsWalking"));
+    TryResolveAnimator();
 }
 
 void UHunterAnimation::Idle()
 {
-    check(m_isWalkingProperty);
+    if (!TryResolveAnimator())
+        return;
+
     m_isWalkingProperty->SetPropertyValue_InContainer(m_animation.Get(), false);
 }
 
 void UHunterAnimation::Walk()
 {
-    check(m_isWalkingProperty);
+    if (!TryResolveAnimator())
+        return;
+
     m_isWalkingProperty->SetPropertyValue_InContainer(m_animation.Get(), true);
 }
 
 void UHunterAnimation::Attack()
 {
-    check(m_isWalkingProperty);
+    if (!TryResolveAnimator())
+        return;
+
     m_isWalkingProperty->SetPropertyValue_InContainer(m_animation.Get(), false);
 }
