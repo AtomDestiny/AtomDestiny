@@ -20,11 +20,15 @@ public:
 
 protected:
     void BeginPlay() override;
+    void Launch() override;
     void OnDisabled() override;
     void NotifyActorBeginOverlap(AActor* other) override;
     void Tick(float deltaSeconds) override;
 
     FVoidCoroutine LockOn();
+
+    // moves trace to rocket engine, call it after rocket movement
+    void UpdateTrace() const;
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (DisplayName = "Rocket max speed"))
     double m_speed = 6.0;

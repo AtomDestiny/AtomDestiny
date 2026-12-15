@@ -19,5 +19,4 @@ public:
 protected:
     void Tick(float deltaSeconds) override;
     void Launch() override;
-    void OnDisabled() override;
 };

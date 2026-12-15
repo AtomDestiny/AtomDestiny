@@ -10,7 +10,7 @@ namespace AtomDestiny
     /// Represents manager that operates with running coroutines.
     /// You can use this runner to stop running coroutines.
     /// To start coroutine call RunCoroutine method. It will cache FVoidCoroutine.
-    /// To have a better access just derive CoroutinesRunner to your entity. 
+    /// To have a better access just derive CoroutinesRunner to your entity.
     ///
     class CoroutinesRunner
     {
@@ -18,7 +18,7 @@ namespace AtomDestiny
         ///
         /// Runs new coroutine and returns its ID.
         /// You can use this ID to stop or manage coroutine execution.
-        /// 
+        ///
         [[maybe_unused]] TOptional<uint64_t> RunCoroutine(FVoidCoroutine&& coroutine, UObject* owner);
         [[maybe_unused]] bool StopCoroutine(const uint64_t id);
         void StopAllCoroutines();

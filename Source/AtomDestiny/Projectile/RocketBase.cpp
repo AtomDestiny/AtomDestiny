@@ -37,8 +37,28 @@ void ARocketBase::BeginPlay()
     }
 }
 
+void ARocketBase::Launch()
+{
+    Super::Launch();
+
+    check(m_tracePrefab != nullptr);
+    check(m_rocketEngine != nullptr);
+
+    const FVector enginePoint = m_rocketEngine->GetComponentLocation();
+    const FQuat lookRotation = FQuat::MakeFromRotationVector(m_rocketEngine->GetForwardVector());
+
+    m_trace = AtomDestiny::ObjectPool::Instance().Spawn(m_tracePrefab, enginePoint, lookRotation);
+}
+
 void ARocketBase::OnDisabled()
 {
+    if (m_trace.IsValid())
+    {
+        AtomDestiny::ObjectPool::Instance().Despawn(m_trace);
+    }
+
+    m_trace.Reset();
+
     Super::OnDisabled();
 
     m_lifeTime = m_startLifeTime;
@@ -46,8 +66,6 @@ void ARocketBase::OnDisabled()
     m_launched = false;
 
     SetActorRotation(m_rocketForward.Rotation());
-
-    // reset rigid body
 }
 
 FVoidCoroutine ARocketBase::LockOn()
@@ -92,4 +110,15 @@ void ARocketBase::Tick(float deltaSeconds)
         AtomDestiny::ObjectPool::Instance().Spawn(m_impactPrefab, GetActorTransform().GetLocation(), FQuat::Identity);
         AtomDestiny::ObjectPool::Instance().Despawn(this);
     }
+}
+
+void ARocketBase::UpdateTrace() const
+{
+    if (!m_trace.IsValid())
+    {
+        return;
+    }
+
+    m_trace->SetActorLocation(m_rocketEngine->GetComponentLocation());
+    m_trace->SetActorRotation(FQuat::FindBetweenVectors(m_rocketEngine->GetForwardVector(), FVector::ForwardVector));
 }
