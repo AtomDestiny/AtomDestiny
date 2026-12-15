@@ -48,12 +48,13 @@ TWeakObjectPtr<AActor> Pool::Spawn(const FVector& position, const FQuat& rotatio
     }
 
     object->SetActorLocation(position);
-    object->SetActorRotation(rotation);
 
     // Fresh pool instances spawn visible, so SetActorActive(true) alone does not trigger
     // hidden->visible callbacks (AParticle, ACoroutineActor). Force the transition.
+    // Rotation must be applied after activate: ARocketBase::OnDisabled resets to m_rocketForward.
     Utils::SetActorActive(object, false);
     Utils::SetActorActive(object, true);
+    object->SetActorRotation(rotation);
 
     return object;
 }

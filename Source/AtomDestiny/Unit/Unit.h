@@ -10,6 +10,7 @@ enum class EADUnitType : uint8
     Shooter,
     Lancer,
     Hunter,
+    RBuggy,
     None
 };
 
@@ -42,5 +43,5 @@ namespace AtomDestiny::Unit
 {
     constexpr static double MinRandomScan = 0.020;
     constexpr static double MaxRandomScan = 0.180;
-    
+
 } // namespace AtomDestiny::Unit
