@@ -57,6 +57,7 @@ void ARocketBase::Launch()
 
     check(m_tracePrefab != nullptr);
     check(m_rocketEngine != nullptr);
+    ensureMsgf(m_parameters.explosionRadius > 0.0, TEXT("Rocket %s launched by weapon with zero explosion radius"), *GetName());
 
     const FVector enginePoint = m_rocketEngine->GetComponentLocation();
     const FQuat lookRotation = FQuat::MakeFromRotationVector(m_rocketEngine->GetForwardVector());
@@ -108,7 +109,7 @@ void ARocketBase::NotifyActorBeginOverlap(AActor* other)
     m_points.impactPosition = GetOverlapPoint(this, other);
 
     AtomDestiny::GetGameState(this)->AddDamage(this, EProjectileDamageOptions::ImpactPoint);
-    AtomDestiny::ObjectPool::Instance().Spawn(m_impactPrefab, GetActorTransform().GetLocation(), FQuat::Identity);
+    AtomDestiny::ObjectPool::Instance().Spawn(m_impactPrefab, m_points.impactPosition.GetValue(), FQuat::Identity);
 
     AtomDestiny::ObjectPool::Instance().Despawn(this);
 }
