@@ -3,12 +3,14 @@
 #include <AtomDestiny/Core/ObjectPool/ActorPool.h>
 #include <AtomDestiny/Core/ActorComponentUtils.h>
 #include <AtomDestiny/Core/ActorUtils.h>
+#include <AtomDestiny/Core/Tags.h>
 
 #include <AtomDestiny/Logic/Logic.h>
 
 AProjectileBase::AProjectileBase(const FObjectInitializer& objectInitializer):
     ACoroutineActor(objectInitializer)
 {
+    Tags.AddUnique(AtomDestiny::Tags::Projectile);
 }
 
 void AProjectileBase::SetPoints(const FProjectilePoints& points)

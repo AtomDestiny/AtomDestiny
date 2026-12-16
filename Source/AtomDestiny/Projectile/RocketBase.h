@@ -56,8 +56,7 @@ protected:
     
     bool m_locked = false;
     bool m_launched = false;
-    
-    FVector m_rocketForward;
+
     double m_startLifeTime = 0;
 
     TWeakObjectPtr<AActor> m_trace;

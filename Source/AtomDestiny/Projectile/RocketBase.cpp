@@ -4,8 +4,23 @@
 
 #include <AtomDestiny/Core/ObjectPool/ActorPool.h>
 #include <AtomDestiny/Core/ActorUtils.h>
+#include <AtomDestiny/Core/Tags.h>
 
 #include <AtomDestiny/AtomDestinyGameStateBase.h>
+
+namespace
+{
+    FVector GetOverlapPoint(const AActor* rocket, const AActor* other)
+    {
+        if (const auto primitive = Cast<UPrimitiveComponent>(other->GetRootComponent()))
+        {
+            if (FVector closestPoint{}; primitive->GetClosestPointOnCollision(rocket->GetActorLocation(), closestPoint) > 0.f)
+                return closestPoint;
+        }
+
+        return rocket->GetActorLocation();
+    }
+}
 
 ARocketBase::ARocketBase(const FObjectInitializer& objectInitializer):
     AProjectileBase(objectInitializer)
@@ -26,7 +41,6 @@ void ARocketBase::BeginPlay()
 {
     Super::BeginPlay();
 
-    m_rocketForward = GetActorForwardVector();
     m_startLifeTime = m_lifeTime;
 
     AtomDestiny::ObjectPool::Instance().Preload(m_tracePrefab);
@@ -64,8 +78,6 @@ void ARocketBase::OnDisabled()
     m_lifeTime = m_startLifeTime;
     m_locked = false;
     m_launched = false;
-
-    SetActorRotation(m_rocketForward.Rotation());
 }
 
 FVoidCoroutine ARocketBase::LockOn()
@@ -90,8 +102,10 @@ FVoidCoroutine ARocketBase::LockOn()
 
 void ARocketBase::NotifyActorBeginOverlap(AActor* other)
 {
-    if (!m_launched || (m_parameters.owner.IsValid() && m_parameters.owner.Get() == other))
+    if (!m_launched || (m_parameters.owner.IsValid() && m_parameters.owner.Get() == other) || other->ActorHasTag(AtomDestiny::Tags::Projectile))
         return;
+
+    m_points.impactPosition = GetOverlapPoint(this, other);
 
     AtomDestiny::GetGameState(this)->AddDamage(this, EProjectileDamageOptions::ImpactPoint);
     AtomDestiny::ObjectPool::Instance().Spawn(m_impactPrefab, GetActorTransform().GetLocation(), FQuat::Identity);
