@@ -13,6 +13,7 @@ bool UHunterAnimation::TryResolveAnimator()
         return false;
 
     UAnimInstance* animInstance = m_skeletalMeshComponent->GetAnimInstance();
+
     if (animInstance == nullptr)
         return false;
 

@@ -9,6 +9,7 @@
 #include "AtomDestiny/Navigation/Navigator.h"
 
 #include "Core/ActorComponentUtils.h"
+#include "Navigation/PathFollowingComponent.h"
 
 namespace
 {
@@ -80,7 +81,8 @@ void UUnitLogic::StartLogic()
 
     CreateDestination();
 
-    if (m_animation != nullptr && m_navigation->GetRemainingDistance() > m_navigation->GetStopDistance())
+    // velocity is still zero right after the move request, so only path status is checked here
+    if (m_animation != nullptr && m_navigation->GetMoveStatus() == EPathFollowingStatus::Type::Moving)
         m_animation->Walk();
 }
 
@@ -141,8 +143,7 @@ void UUnitLogic::CreateDestination()
         return;
     }
 
-    if (const TWeakObjectPtr<AAtomDestinyGameStateBase> gameState = AtomDestiny::GetGameState(GetOwner());
-        gameState.IsValid())
+    if (const TWeakObjectPtr<AAtomDestinyGameStateBase> gameState = AtomDestiny::GetGameState(GetOwner()); gameState.IsValid())
     {
         if (AActor* sideDestination = gameState->GetDestination(m_side);
             sideDestination != nullptr && m_behaviour == EUnitBehaviour::MoveToTransform)
@@ -172,8 +173,7 @@ void UUnitLogic::CreateDestination()
 
 void UUnitLogic::CheckNavigation()
 {
-    if (m_currentDestination.IsValid()
-        && !IsTrackedEnemyTarget(m_currentDestination.Get(), GetOwner(), m_mainDestination.Get()))
+    if (m_currentDestination.IsValid() && !IsTrackedEnemyTarget(m_currentDestination.Get(), GetOwner(), m_mainDestination.Get()))
     {
         m_currentDestination = nullptr;
         m_isTargetFound = false;
@@ -206,9 +206,7 @@ void UUnitLogic::CheckNavigation()
 void UUnitLogic::SetDefaultDestination()
 {
     if (!m_navigation.IsValid())
-    {
         return;
-    }
 
     if (m_behaviour == EUnitBehaviour::MoveToPoint)
     {
@@ -229,12 +227,12 @@ void UUnitLogic::SetDefaultDestination()
 
     m_navigation->SetStopDistance(m_defaultStopDistance);
 
-    if (m_navigation->GetRemainingDistance() > m_navigation->GetStopDistance())
+    if (m_animation != nullptr)
     {
-        if (m_animation != nullptr)
-        {
+        if (m_navigation->IsMoving())
             m_animation->Walk();
-        }
+        else
+            m_animation->Idle();
     }
 }
 

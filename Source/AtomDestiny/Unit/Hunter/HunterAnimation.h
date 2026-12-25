@@ -14,7 +14,7 @@ class ATOMDESTINY_API UHunterAnimation final : public UUnitAnimationBase
 {
     GENERATED_BODY()
 
-public:
+protected:
     void InitializeComponent() override;
 
     void Idle() override;

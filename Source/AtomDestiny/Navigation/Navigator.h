@@ -37,6 +37,9 @@ public:
 
     double GetRemainingDistance() const;
 
+    // Returns true if pawn follows a path and really moves (crowd may block it while path is active)
+    bool IsMoving() const;
+
 private:
     template <AtomDestiny::Concepts::NavigatorMovable T>
     bool CheckMoveRequest(const T& target) const;
