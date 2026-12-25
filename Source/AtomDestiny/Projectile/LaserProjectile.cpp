@@ -18,9 +18,9 @@ void ALaserProjectile::Launch()
 {
     Super::Launch();
 
-    m_niagaraComponent->SetVariableVec3("BeamStartW", GetPoints().spawnPosition);
-    m_niagaraComponent->SetVariableVec3("BeamEndW", GetPoints().raycastHitPosition);
-    m_niagaraComponent->SetVariableFloat("BeamLifeTime", m_lifeTime);
+    m_niagaraComponent->SetVariablePosition(FName("User.Origin"), GetPoints().spawnPosition);
+    m_niagaraComponent->SetVariablePosition(FName("User.Target"), GetPoints().raycastHitPosition);
+    m_niagaraComponent->SetVariableFloat("User.BeamLifeTime", m_lifeTime);
 
     check(m_damageDelay < m_lifeTime);
     RunCoroutine(GenerateImpact());
