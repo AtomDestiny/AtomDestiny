@@ -8,15 +8,15 @@
 #include <AtomDestiny/Unit/Animation.h>
 #include <AtomDestiny/Unit/UnitStateParameters.h>
 
-#include <AtomDestiny/Core/ADObject/ObjectParameters.h>
-#include <AtomDestiny/Core/ADObject/ParameterEnhancement.h>
-#include <AtomDestiny/Core/ADObject/ParameterZeroPack.h>
+#include <AtomDestiny/Core/ADComponent/ObjectParameters.h>
+#include <AtomDestiny/Core/ADComponent/ParameterEnhancement.h>
+#include <AtomDestiny/Core/ADComponent/ParameterZeroPack.h>
 
 #include "UnitState.generated.h"
 
 ///
 /// Represents wrapper class that contains all base API for unit.
-/// Also it contains some helper methods.
+/// Also, it contains some helper methods.
 ///
 UCLASS(ClassGroup=(AtomDestiny), meta=(BlueprintSpawnableComponent))
 class ATOMDESTINY_API UUnitState : public UActorComponent
@@ -165,7 +165,7 @@ public:
 
 private:
     
-    virtual void BeginPlay() override;
+    void BeginPlay() override;
     
     // Activate/deactivate unit
     void SetEnabled(bool enabled);

@@ -2,6 +2,7 @@
 
 #include <Components/BoxComponent.h>
 
+#include "AtomDestiny/Core/ActorUtils.h"
 #include "AtomDestiny/Logic/UnitLogic.h"
 #include "AtomDestiny/Unit/UnitMovementComponent.h"
 #include "AtomDestiny/Unit/UnitParameters.h"
@@ -35,15 +36,28 @@ ADefaultUnit::ADefaultUnit(const FObjectInitializer& objectInitializer):
     // Setup ground point and default AI controller
     m_unitState->SetGroundPoint(MakeWeakObjectPtr(m_groundPoint.Get()));
     AIControllerClass = ANavigator::StaticClass();
+
+    SetupTags();
 }
 
 void ADefaultUnit::BeginPlay()
 {
     Super::BeginPlay();
 
+    if (IsHidden())
+    {
+        AtomDestiny::Utils::SetActorEditorActive(this, false);
+    }
+
     // Setup Health bar here because HealthBarComponent creates it after BeginPlay
     const auto healthBar = Cast<UHealthBar>(m_healthBar->GetUserWidgetObject());
     healthBar->SetEnergyVisible(false);
 
     m_unitParameters->SetHealthBarWidget(healthBar);
+}
+
+void ADefaultUnit::SetupTags()
+{
+    FName sideTag = AtomDestiny::GameSide::ToName(m_unitLogic->GetSide());
+    Tags.Emplace(std::move(sideTag));
 }

@@ -19,13 +19,17 @@ public:
     explicit ARocketBase(const FObjectInitializer& objectInitializer = FObjectInitializer::Get());
 
 protected:
-    virtual void BeginPlay() override;
-    virtual void OnDisabled() override;
-    virtual void NotifyActorBeginOverlap(AActor* other) override;
-    virtual void Tick(float deltaSeconds) override;
+    void BeginPlay() override;
+    void Launch() override;
+    void OnDisabled() override;
+    void NotifyActorBeginOverlap(AActor* other) override;
+    void Tick(float deltaSeconds) override;
 
     FVoidCoroutine LockOn();
-    
+
+    // moves trace to rocket engine, call it after rocket movement
+    void UpdateTrace() const;
+
     UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (DisplayName = "Rocket max speed"))
     double m_speed = 6.0;
 
@@ -52,8 +56,7 @@ protected:
     
     bool m_locked = false;
     bool m_launched = false;
-    
-    FVector m_rocketForward;
+
     double m_startLifeTime = 0;
 
     TWeakObjectPtr<AActor> m_trace;

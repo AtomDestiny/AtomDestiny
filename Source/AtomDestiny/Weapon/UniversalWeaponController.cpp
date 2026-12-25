@@ -16,7 +16,7 @@ UUniversalWeaponController::UUniversalWeaponController(const FObjectInitializer&
 
 double UUniversalWeaponController::GetFireRate() const
 {
-    return m_shotCount * m_shootingPositions.Num() / (m_shotDelay * (m_shotCount * m_shootingPositions.Num() - 1) + m_reloadTime);
+    return m_ammunitionCount * m_shootingPositions.Num() / (m_shotDelay * (m_ammunitionCount * m_shootingPositions.Num() - 1) + m_reloadTime);
 }
 
 bool UUniversalWeaponController::IsSeeTarget() const
@@ -25,16 +25,16 @@ bool UUniversalWeaponController::IsSeeTarget() const
     {
         return false;
     }
-    
+
     if (!m_useRaycast)
     {
         return true;
     }
-    
+
     if (!m_scanPosition.IsValid())
     {
         bool isTargetAtSight = false;
-        
+
         for (const auto& position : m_shootingPositions)
         {
             isTargetAtSight = CheckRaycastToTarget(position->GetComponentLocation(), m_target);
@@ -42,7 +42,7 @@ bool UUniversalWeaponController::IsSeeTarget() const
 
         return isTargetAtSight;
     }
-    
+
     return CheckRaycastToTarget(m_scanPosition->GetComponentLocation(), m_target);
 }
 
@@ -53,8 +53,9 @@ void UUniversalWeaponController::Fire(float deltaTime)
         return;
     }
 
-    const bool isValidShotDistance = (m_target->GetActorLocation() - m_weaponComponent->GetComponentLocation()).SquaredLength() > m_minShotSqrtDistance;
-    
+    const double currentTargetSquaredLength = (m_target->GetActorLocation() - m_weaponComponent->GetComponentLocation()).SquaredLength();
+    const bool isValidShotDistance = currentTargetSquaredLength > m_minShotSqrtDistance;
+
     if (m_rotatedWeapon)
     {
         RotateToTarget(deltaTime);
@@ -75,7 +76,7 @@ void UUniversalWeaponController::Fire(float deltaTime)
         {
             return;
         }
-        
+
         if (!m_firing && isValidShotDistance)
         {
             RunCoroutine(MakeShot());
@@ -99,8 +100,8 @@ FVoidCoroutine UUniversalWeaponController::MakeShot()
 {
     m_firing = true;
     const TWeakObjectPtr<AActor> currentEnemy = m_target; // we need to store copy because of coroutines
-    
-    for (int32 i = 0; i < m_shotCount; ++i)
+
+    for (int32 i = 0; i < m_ammunitionCount; ++i)
     {
         for (int32 shootingIndex = 0; shootingIndex < m_shootingPositions.Num(); ++shootingIndex)
         {
@@ -113,37 +114,21 @@ FVoidCoroutine UUniversalWeaponController::MakeShot()
             const USceneComponent* shotPosition = m_shootingPositions[shootingIndex];
             const FVector onTarget = currentEnemy->GetActorLocation() - shotPosition->GetComponentLocation();
             FHitResult hitResult;
-            
+
             if (CheckRaycastToTarget(shotPosition->GetComponentLocation(), currentEnemy, &hitResult))
             {
                 TWeakObjectPtr<AActor> spawnedProjectile = AtomDestiny::ObjectPool::Instance().Spawn(m_projectilePrefab.GetDefaultObject(),
                     shotPosition->GetComponentLocation(), shotPosition->GetComponentQuat());
-                
-                const auto projectile = Cast<IProjectile>(spawnedProjectile.Get());
 
-                if (projectile == nullptr)
-                {
-                    LOG_WARNING(TEXT("Projectile prefab does not realize IProjectile interface"));
-
-                    co_await FiringDelay();
-                    co_return;
-                }
-
-                projectile->SetPoints(FProjectilePoints{
-                    .startPosition = shotPosition->GetComponentLocation(),
-                    .endPosition = currentEnemy->GetActorLocation(),
-                    .impactPosition = hitResult.Location,
+                const FProjectilePoints projectilePoints{
+                    .spawnPosition = shotPosition->GetComponentLocation(),
+                    .targetPosition = currentEnemy->GetActorLocation(),
+                    .raycastHitPosition = hitResult.Location,
                     .normal = -onTarget
-                });
+                };
 
-                projectile->SetParameters(GetParameters());
-                projectile->Launch();
+                LaunchProjectile(spawnedProjectile, projectilePoints);
 
-                if (m_useProjectileAsChild)
-                {
-                    spawnedProjectile->AttachToActor(GetOwner(), FAttachmentTransformRules::KeepRelativeTransform);
-                }
-                
                 if (m_weaponAnimation != nullptr)
                 {
                     m_weaponAnimation->Animate();
@@ -151,18 +136,34 @@ FVoidCoroutine UUniversalWeaponController::MakeShot()
 
                 AtomDestiny::ObjectPool::Instance().Spawn(m_shotParticlePrefab, shotPosition->GetComponentLocation(), shotPosition->GetComponentQuat());
             }
-            
+
             if (shootingIndex < m_shootingPositions.Num() - 1)
             {
                 co_await Coroutines::Latent::Seconds(m_delayBetweenShots);
             }
         }
 
-        if (i < (m_shotCount - 1))
+        if (i < (m_ammunitionCount - 1))
         {
             co_await Coroutines::Latent::Seconds(m_shotDelay);
         }
     }
 
     co_await FiringDelay();
+}
+
+void UUniversalWeaponController::LaunchProjectile(const TWeakObjectPtr<AActor>& spawnedProjectile, const FProjectilePoints& projectilePoints)
+{
+    const auto projectile = Cast<IProjectile>(spawnedProjectile.Get());
+    check(projectile != nullptr);
+
+    projectile->SetPoints(projectilePoints);
+    projectile->SetParameters(GetParameters());
+
+    if (m_useProjectileAsChild)
+    {
+        spawnedProjectile->AttachToActor(GetOwner(), FAttachmentTransformRules::KeepRelativeTransform);
+    }
+
+    projectile->Launch();
 }

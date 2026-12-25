@@ -3,8 +3,24 @@
 #include <Components/BoxComponent.h>
 
 #include <AtomDestiny/Core/ObjectPool/ActorPool.h>
+#include <AtomDestiny/Core/ActorUtils.h>
+#include <AtomDestiny/Core/Tags.h>
 
 #include <AtomDestiny/AtomDestinyGameStateBase.h>
+
+namespace
+{
+    FVector GetOverlapPoint(const AActor* rocket, const AActor* other)
+    {
+        if (const auto primitive = Cast<UPrimitiveComponent>(other->GetRootComponent()))
+        {
+            if (FVector closestPoint{}; primitive->GetClosestPointOnCollision(rocket->GetActorLocation(), closestPoint) > 0.f)
+                return closestPoint;
+        }
+
+        return rocket->GetActorLocation();
+    }
+}
 
 ARocketBase::ARocketBase(const FObjectInitializer& objectInitializer):
     AProjectileBase(objectInitializer)
@@ -14,32 +30,55 @@ ARocketBase::ARocketBase(const FObjectInitializer& objectInitializer):
         m_boxCollider = objectInitializer.CreateDefaultSubobject<UBoxComponent>(this, TEXT("BoxCollider"));
         m_boxCollider->SetGenerateOverlapEvents(true);
         m_boxCollider->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
-        
+
         RootComponent = m_boxCollider;
     }
+
+    PrimaryActorTick.bCanEverTick = true;
 }
 
 void ARocketBase::BeginPlay()
 {
     Super::BeginPlay();
 
-    m_rocketForward = GetActorForwardVector();
     m_startLifeTime = m_lifeTime;
 
     AtomDestiny::ObjectPool::Instance().Preload(m_tracePrefab);
+
+    if (IsHidden())
+    {
+        AtomDestiny::Utils::SetActorEditorActive(this, false);
+    }
+}
+
+void ARocketBase::Launch()
+{
+    Super::Launch();
+
+    check(m_tracePrefab != nullptr);
+    check(m_rocketEngine != nullptr);
+    ensureMsgf(m_parameters.explosionRadius > 0.0, TEXT("Rocket %s launched by weapon with zero explosion radius"), *GetName());
+
+    const FVector enginePoint = m_rocketEngine->GetComponentLocation();
+    const FQuat lookRotation = FQuat::MakeFromRotationVector(m_rocketEngine->GetForwardVector());
+
+    m_trace = AtomDestiny::ObjectPool::Instance().Spawn(m_tracePrefab, enginePoint, lookRotation);
 }
 
 void ARocketBase::OnDisabled()
 {
+    if (m_trace.IsValid())
+    {
+        AtomDestiny::ObjectPool::Instance().Despawn(m_trace);
+    }
+
+    m_trace.Reset();
+
     Super::OnDisabled();
 
     m_lifeTime = m_startLifeTime;
     m_locked = false;
     m_launched = false;
-
-    SetActorRotation(m_rocketForward.Rotation());
-    
-    // reset rigid body
 }
 
 FVoidCoroutine ARocketBase::LockOn()
@@ -62,13 +101,15 @@ FVoidCoroutine ARocketBase::LockOn()
     }
 }
 
-void ARocketBase::NotifyActorBeginOverlap(AActor*)
+void ARocketBase::NotifyActorBeginOverlap(AActor* other)
 {
-    if (!m_launched)
+    if (!m_launched || (m_parameters.owner.IsValid() && m_parameters.owner.Get() == other) || other->ActorHasTag(AtomDestiny::Tags::Projectile))
         return;
 
-    AtomDestiny::GetGameState(this)->AddDamage(this, EProjectileDamageOptions::ProjectilePoint);    // TODO: mb use Impact point instead
-    AtomDestiny::ObjectPool::Instance().Spawn(m_impactPrefab, m_points.impactPosition, FQuat::Identity);
+    m_points.impactPosition = GetOverlapPoint(this, other);
+
+    AtomDestiny::GetGameState(this)->AddDamage(this, EProjectileDamageOptions::ImpactPoint);
+    AtomDestiny::ObjectPool::Instance().Spawn(m_impactPrefab, m_points.impactPosition.GetValue(), FQuat::Identity);
 
     AtomDestiny::ObjectPool::Instance().Despawn(this);
 }
@@ -78,10 +119,21 @@ void ARocketBase::Tick(float deltaSeconds)
     Super::Tick(deltaSeconds);
 
     m_lifeTime -= static_cast<double>(deltaSeconds);
-    
+
     if (m_lifeTime <= 0)
     {
         AtomDestiny::ObjectPool::Instance().Spawn(m_impactPrefab, GetActorTransform().GetLocation(), FQuat::Identity);
         AtomDestiny::ObjectPool::Instance().Despawn(this);
     }
+}
+
+void ARocketBase::UpdateTrace() const
+{
+    if (!m_trace.IsValid())
+    {
+        return;
+    }
+
+    m_trace->SetActorLocation(m_rocketEngine->GetComponentLocation());
+    m_trace->SetActorRotation(FQuat::FindBetweenVectors(m_rocketEngine->GetForwardVector(), FVector::ForwardVector));
 }

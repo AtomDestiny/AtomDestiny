@@ -20,23 +20,6 @@ namespace AtomDestiny
             return FMath::Acos(clampRes) * 57.29578;
         }
 
-        static FVector RotateTowards(const FVector& from, const FVector& to, const double maxRadiansDelta)
-        {
-            FVector fromDirection = from;
-            FVector toDirection = to;
-            
-            fromDirection.Normalize();
-            toDirection.Normalize();
-            
-            const double angleRadians = FGenericPlatformMath::Acos(FVector::DotProduct(fromDirection,toDirection));
-            const double resultAngleRadians = FGenericPlatformMath::Min(angleRadians, maxRadiansDelta);
-
-            const FVector axis = FVector::CrossProduct(fromDirection, toDirection);
-            const FQuat rotationIncrement { axis, resultAngleRadians }; // Quaternion.AngleAxis
-
-            return rotationIncrement * from;
-        }
-        
     } // namespace Vector
     
     struct RotatorRes

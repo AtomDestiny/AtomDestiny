@@ -21,22 +21,27 @@ namespace
     constexpr double MinimalCriticalRange = 0;
     constexpr double MaximumCriticalRange = 100;
 
-    FVector GetImpactPoint(const TScriptInterface<IProjectile>& projectile, EProjectileDamageOptions options)
+    FVector GetImpactPoint(const TScriptInterface<IProjectile>& projectile, const EProjectileDamageOptions options)
     {
         switch (options)
         {
-        case EProjectileDamageOptions::ProjectilePoint:
-            return CastChecked<AActor>(projectile.GetInterface())->GetActorLocation();
+            case EProjectileDamageOptions::ProjectilePoint:
+                return CastChecked<AActor>(projectile.GetInterface())->GetActorLocation();
 
-        case EProjectileDamageOptions::ImpactPoint:
-            return projectile->GetPoints().impactPosition;
+            case EProjectileDamageOptions::RaycastHitPoint:
+                return projectile->GetPoints().raycastHitPosition;
 
-        case EProjectileDamageOptions::TargetPoint:
-            return projectile->GetParameters().target->GetActorLocation();
+            case EProjectileDamageOptions::TargetPoint:
+                return projectile->GetParameters().target->GetActorLocation();
 
-        default:
-            return FVector{};
+            case EProjectileDamageOptions::ImpactPoint:
+            {
+                const TOptional<FVector> impactPosition = projectile->GetPoints().impactPosition;
+                return impactPosition.IsSet() ? impactPosition.GetValue() : CastChecked<AActor>(projectile.GetInterface())->GetActorLocation();
+            }
         }
+
+        return FVector{};
     }
 
     // calculates critical damage if it is possible

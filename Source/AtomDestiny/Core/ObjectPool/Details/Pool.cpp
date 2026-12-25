@@ -33,6 +33,10 @@ TWeakObjectPtr<AActor> Pool::Spawn(const FVector& position, const FQuat& rotatio
         // Adds a PoolMember component so we know what pool we belong to.
         Utils::AddNewComponentToActor<UActorPoolMember>(newObjectPtr)->pool = shared_from_this();
 
+        // Fresh instances spawn with auto-activated components, deactivate them
+        // so the activation below is a full transition like for pooled instances.
+        Utils::SetActorActive(newObjectPtr, false);
+
         object = std::move(newObjectPtr);
     }
     else
@@ -50,9 +54,6 @@ TWeakObjectPtr<AActor> Pool::Spawn(const FVector& position, const FQuat& rotatio
     object->SetActorLocation(position);
     object->SetActorRotation(rotation);
 
-    // Fresh pool instances spawn visible, so SetActorActive(true) alone does not trigger
-    // hidden->visible callbacks (AParticle, ACoroutineActor). Force the transition.
-    Utils::SetActorActive(object, false);
     Utils::SetActorActive(object, true);
 
     return object;

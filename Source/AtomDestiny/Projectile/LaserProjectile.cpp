@@ -16,9 +16,11 @@ ALaserProjectile::ALaserProjectile(const FObjectInitializer& objectInitializer):
 
 void ALaserProjectile::Launch()
 {
-    m_niagaraComponent->SetVariableVec3("BeamStartW", GetPoints().startPosition);
-    m_niagaraComponent->SetVariableVec3("BeamEndW", GetPoints().impactPosition);
-    m_niagaraComponent->SetVariableFloat("BeamLifeTime", m_lifeTime);
+    Super::Launch();
+
+    m_niagaraComponent->SetVariablePosition(FName("User.Origin"), GetPoints().spawnPosition);
+    m_niagaraComponent->SetVariablePosition(FName("User.Target"), GetPoints().raycastHitPosition);
+    m_niagaraComponent->SetVariableFloat("User.BeamLifeTime", m_lifeTime);
 
     check(m_damageDelay < m_lifeTime);
     RunCoroutine(GenerateImpact());
@@ -32,7 +34,7 @@ FVoidCoroutine ALaserProjectile::GenerateImpact()
 
     if (m_parameters.target != nullptr)
     {
-        AtomDestiny::GetGameState(this)->AddDamage(this, EProjectileDamageOptions::ImpactPoint);
-        AtomDestiny::ObjectPool::Instance().Spawn(m_impactPrefab, m_points.impactPosition, FQuat::Identity);
+        AtomDestiny::GetGameState(this)->AddDamage(this, EProjectileDamageOptions::RaycastHitPoint);
+        AtomDestiny::ObjectPool::Instance().Spawn(m_impactPrefab, m_points.raycastHitPosition, FQuat::Identity);
     }
 }

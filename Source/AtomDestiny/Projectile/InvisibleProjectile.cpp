@@ -13,6 +13,7 @@ AInvisibleProjectile::AInvisibleProjectile(const FObjectInitializer& objectIniti
 
 void AInvisibleProjectile::Launch()
 {
+    Super::Launch();
     RunCoroutine(GenerateImpact());
 }
 
@@ -22,8 +23,8 @@ FVoidCoroutine AInvisibleProjectile::GenerateImpact()
 
     if (m_parameters.target.IsValid())
     {
-        AtomDestiny::GetGameState(this)->AddDamage(this, EProjectileDamageOptions::ImpactPoint);
-        AtomDestiny::ObjectPool::Instance().Spawn(m_impactPrefab, m_points.impactPosition, FQuat::Identity);
+        AtomDestiny::GetGameState(this)->AddDamage(this, EProjectileDamageOptions::RaycastHitPoint);
+        AtomDestiny::ObjectPool::Instance().Spawn(m_impactPrefab, m_points.raycastHitPosition, FQuat::Identity);
     }
 
     AtomDestiny::ObjectPool::Instance().Despawn(MakeWeakObjectPtr(this));

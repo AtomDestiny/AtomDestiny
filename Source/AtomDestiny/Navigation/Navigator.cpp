@@ -7,6 +7,12 @@
 
 using namespace AtomDestiny::Concepts;
 
+namespace
+{
+    // Pawn with lower speed is considered as standing, cm/s
+    constexpr double MinMovingSpeed = 10.0;
+}
+
 template <NavigatorMovable T>
 static void PrintMoveFailed(const AActor* owner, const T& target)
 {
@@ -109,6 +115,16 @@ double ANavigator::GetRemainingDistance() const
     }
 
     return (m_targetPoint - owner->GetActorLocation()).Length();
+}
+
+bool ANavigator::IsMoving() const
+{
+    const APawn* pawn = GetPawn();
+
+    if (pawn == nullptr || GetMoveStatus() != EPathFollowingStatus::Moving)
+        return false;
+
+    return pawn->GetVelocity().SizeSquared2D() > FMath::Square(MinMovingSpeed);
 }
 
 template <NavigatorMovable T>
