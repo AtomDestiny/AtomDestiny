@@ -20,7 +20,7 @@ void ALaserProjectile::Launch()
 
     m_niagaraComponent->SetVariablePosition(FName("User.Origin"), GetPoints().spawnPosition);
     m_niagaraComponent->SetVariablePosition(FName("User.Target"), GetPoints().raycastHitPosition);
-    m_niagaraComponent->SetVariableFloat("User.BeamLifeTime", m_lifeTime);
+    m_niagaraComponent->SetVariableFloat(FName("User.Lifetime"), m_lifeTime);
 
     check(m_damageDelay < m_lifeTime);
     RunCoroutine(GenerateImpact());
