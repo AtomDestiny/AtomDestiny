@@ -1,4 +1,4 @@
-#include "Projectile/LaserProjectile.h"
+#include "Projectile/InstantTargetedProjectile.h"
 
 #include <AtomDestiny/AtomDestinyGameStateBase.h>
 
@@ -8,13 +8,13 @@
 #include <AtomDestiny/Core/ObjectPool/ActorPool.h>
 #include <AtomDestiny/Core/ActorComponentUtils.h>
 
-ALaserProjectile::ALaserProjectile(const FObjectInitializer& objectInitializer):
+AInstantTargetedProjectile::AInstantTargetedProjectile(const FObjectInitializer& objectInitializer):
     AProjectileBase(objectInitializer)
 {
     m_niagaraComponent = objectInitializer.CreateDefaultSubobject<UNiagaraComponent>(this, TEXT("NiagaraComponent"));
 }
 
-void ALaserProjectile::Launch()
+void AInstantTargetedProjectile::Launch()
 {
     Super::Launch();
 
@@ -28,7 +28,7 @@ void ALaserProjectile::Launch()
     AtomDestiny::ObjectPool::Instance().Despawn(MakeWeakObjectPtr(this), m_lifeTime);
 }
 
-FVoidCoroutine ALaserProjectile::GenerateImpact()
+FVoidCoroutine AInstantTargetedProjectile::GenerateImpact()
 {
     co_await Coroutines::Latent::Seconds(m_damageDelay);
 
