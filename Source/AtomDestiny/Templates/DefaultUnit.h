@@ -30,32 +30,32 @@ public:
     void BeginPlay() override;
 
 protected:
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (DisplayName = "Box collider"))
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, meta = (DisplayName ="Box collider"))
     TObjectPtr<USceneComponent> m_boxComponent;
 
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (DisplayName = "Ground point"))
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, meta = (DisplayName ="Ground point"))
     TObjectPtr<USceneComponent> m_groundPoint;
 
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (DisplayName = "Health bar"))
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, meta = (DisplayName ="Health bar"))
     TObjectPtr<UHealthBarComponent> m_healthBar;
 
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (DisplayName = "Unit state"))
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, meta = (DisplayName ="Unit state"))
     TObjectPtr<UUnitState> m_unitState;
 
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (DisplayName = "Unit logic"))
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, meta = (DisplayName ="Unit logic"))
     TObjectPtr<UUnitLogic> m_unitLogic;
 
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (DisplayName = "Unit parameters"))
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, meta = (DisplayName ="Unit parameters"))
     TObjectPtr<UUnitParameters> m_unitParameters;
 
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (DisplayName = "Unit movement"))
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, meta = (DisplayName ="Unit movement"))
     TObjectPtr<UUnitMovementComponent> m_unitMovement;
 
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (DisplayName = "Unit destroy behaviour"))
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, meta = (DisplayName ="Unit destroy behaviour"))
     TObjectPtr<UUnitScrapDestroy> m_unitDestroy;
 
     // Paints unit with its side team color
-    UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (DisplayName = "Team color"))
+    UPROPERTY(VisibleAnywhere, BlueprintReadOnly, meta = (DisplayName ="Team color"))
     TObjectPtr<UUnitTeamColor> m_teamColor;
 
 private:
