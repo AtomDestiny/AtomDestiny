@@ -6,7 +6,7 @@
 
 #include <AtomDestiny/Coroutines/Coroutines.h>
 
-#include "LaserProjectile.generated.h"
+#include "InstantTargetedProjectile.generated.h"
 
 class UNiagaraComponent;
 
@@ -15,12 +15,12 @@ class UNiagaraComponent;
 /// driven by raycasted weapon controller.
 //
 UCLASS(ClassGroup=(AtomDestiny), meta=(BlueprintSpawnableComponent))
-class ATOMDESTINY_API ALaserProjectile : public AProjectileBase
+class ATOMDESTINY_API AInstantTargetedProjectile : public AProjectileBase
 {
     GENERATED_BODY()
 
 public:
-    explicit ALaserProjectile(const FObjectInitializer& objectInitializer = FObjectInitializer::Get());
+    explicit AInstantTargetedProjectile(const FObjectInitializer& objectInitializer = FObjectInitializer::Get());
 
     // Base values initialization to projectile and generating impact prefab
     void Launch() override;
