@@ -1,5 +1,6 @@
 ﻿#include "UnitMovementComponent.h"
 
+#include <GameFramework/Pawn.h>
 #include <Runtime/Engine/Public/DrawDebugHelpers.h>
 
 void UUnitMovementComponent::TickComponent(float deltaTime, ELevelTick tickType, FActorComponentTickFunction* thisTickFunction)
