@@ -23,3 +23,5 @@
 /CMakeLists.txt.user
 /.vscode
 /.ignore
+/Build/Android/src
+/Build/Android_*/FileOpenOrder

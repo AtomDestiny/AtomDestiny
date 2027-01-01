@@ -13,7 +13,8 @@ public class AtomDestinyTarget : TargetRules
         DefaultBuildSettings = BuildSettingsVersion.Latest;
         IncludeOrderVersion = EngineIncludeOrderVersion.Latest;
 
-        CppStandard = CppStandardVersion.Latest;
+        // NDK clang maps Latest to C++2c, where engine headers fail on enum arithmetic
+        CppStandard = Platform == UnrealTargetPlatform.Android ? CppStandardVersion.Cpp20 : CppStandardVersion.Latest;
 
         if (Platform == UnrealTargetPlatform.Mac || Platform == UnrealTargetPlatform.Linux)
         {
