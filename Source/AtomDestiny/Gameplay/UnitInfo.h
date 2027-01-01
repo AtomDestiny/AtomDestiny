@@ -26,4 +26,8 @@ struct FUnitInfo
     /** Optional UI/card accent color. Does not affect battlefield team tint. */
     UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (DisplayName = "Card accent color"))
     FColor color = FColor::Blue;
+
+    /** Size of the unit on the training board: occupies cellSize x cellSize cells. */
+    UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (DisplayName = "Board cell size", ClampMin = "1", ClampMax = "3"))
+    int32 cellSize = 1;
 };

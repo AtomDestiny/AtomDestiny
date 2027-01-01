@@ -72,6 +72,8 @@ private:
     void OnClearAllClicked();
 
     void ApplyOverlayHitBounds();
+    void HideArmySetupControls();
+    bool IsTrainingBoardBattle() const;
 
     bool m_bArmySetupActive = false;
 };

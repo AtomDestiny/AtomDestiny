@@ -4,6 +4,7 @@
 #include "GameFramework/PlayerController.h"
 #include "AtomDestiny/AtomDestiny.h"
 #include "AtomDestiny/Gameplay/TacticsLayoutElement.h"
+#include "AtomDestiny/Gameplay/TrainingBoardElement.h"
 #include "AtomDestiny/Unit/Unit.h"
 
 #include "CommanderController.generated.h"
@@ -128,6 +129,9 @@ private:
     TArray<FTacticsLayoutElement> BuildTacticsLayoutSnapshot() const;
 
     void TryRestoreTacticsLayout();
+
+    // Spawns units from the main menu setup boards on the side grids and starts the battle
+    void SpawnTrainingBoardAndStartBattle(const TArray<FTrainingBoardElement>& board);
 
     // Debug destination functions
     void SetDebugSelectedUnit(APawn* pawn);
