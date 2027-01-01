@@ -5,7 +5,9 @@
 #include "AtomDestiny/Gameplay/UnitCatalog.h"
 #include "AtomDestiny/Gameplay/UnitStorage.h"
 
+#include <Blueprint/WidgetLayoutLibrary.h>
 #include <Engine/Texture2D.h>
+#include <Framework/Application/SlateApplication.h>
 #include <Kismet/GameplayStatics.h>
 #include <Styling/CoreStyle.h>
 #include <Widgets/Images/SImage.h>
@@ -15,6 +17,7 @@
 #include <Widgets/Layout/SScrollBox.h>
 #include <Widgets/Layout/SUniformGridPanel.h>
 #include <Widgets/SBoxPanel.h>
+#include <Widgets/SCompoundWidget.h>
 #include <Widgets/SOverlay.h>
 #include <Widgets/Text/STextBlock.h>
 
@@ -49,6 +52,161 @@ namespace
         const TOptional<FUnitInfo> info = AtomDestiny::UnitStorage::Instance().GetInfo(type);
         return info.IsSet() ? FMath::Clamp(info->cellSize, 1, 3) : 1;
     }
+
+    // Space above and below the board on phones: side title and margins
+    constexpr float MobileBoardMarginPx = 100.f;
+
+    DECLARE_DELEGATE_RetVal_TwoParams(bool, FOnBoardPressed, int32 /*row*/, int32 /*column*/);
+    DECLARE_DELEGATE_ThreeParams(FOnBoardDragged, int32 /*row*/, int32 /*column*/, bool /*placing*/);
+
+    ///
+    /// Pointer input over a board: press on a cell and drag across cells, as in the Unity version.
+    /// Touch comes here too, Slate falls back from touch to mouse events.
+    ///
+    class STrainingBoardInput : public SCompoundWidget
+    {
+    public:
+        SLATE_BEGIN_ARGS(STrainingBoardInput) {}
+            SLATE_ARGUMENT(int32, Rows)
+            SLATE_ARGUMENT(int32, Columns)
+            // Returns true when the press started placing units, false when it started removing
+            SLATE_EVENT(FOnBoardPressed, OnPressed)
+            SLATE_EVENT(FOnBoardDragged, OnDragged)
+            SLATE_DEFAULT_SLOT(FArguments, Content)
+        SLATE_END_ARGS()
+
+        void Construct(const FArguments& args)
+        {
+            m_rows = FMath::Max(1, args._Rows);
+            m_columns = FMath::Max(1, args._Columns);
+            m_onPressed = args._OnPressed;
+            m_onDragged = args._OnDragged;
+
+            ChildSlot
+            [
+                args._Content.Widget
+            ];
+        }
+
+        virtual FReply OnMouseButtonDown(const FGeometry& geometry, const FPointerEvent& event) override
+        {
+            if (event.GetEffectingButton() != EKeys::LeftMouseButton && !event.IsTouchEvent())
+                return FReply::Unhandled();
+
+            int32 row, column;
+            if (!GetCell(geometry, event, row, column))
+                return FReply::Unhandled();
+
+            m_pressed = true;
+            m_lastCell = FIntPoint(column, row);
+            m_placing = m_onPressed.IsBound() ? m_onPressed.Execute(row, column) : true;
+
+            return FReply::Handled().CaptureMouse(SharedThis(this));
+        }
+
+        virtual FReply OnMouseMove(const FGeometry& geometry, const FPointerEvent& event) override
+        {
+            if (!m_pressed || !HasMouseCapture())
+                return FReply::Unhandled();
+
+            int32 row, column;
+            if (GetCell(geometry, event, row, column) && FIntPoint(column, row) != m_lastCell)
+            {
+                m_lastCell = FIntPoint(column, row);
+                m_onDragged.ExecuteIfBound(row, column, m_placing);
+            }
+
+            return FReply::Handled();
+        }
+
+        virtual FReply OnMouseButtonUp(const FGeometry& geometry, const FPointerEvent& event) override
+        {
+            if (!m_pressed)
+                return FReply::Unhandled();
+
+            m_pressed = false;
+            return FReply::Handled().ReleaseMouseCapture();
+        }
+
+        virtual void OnMouseCaptureLost(const FCaptureLostEvent& captureLostEvent) override
+        {
+            m_pressed = false;
+        }
+
+    private:
+        bool GetCell(const FGeometry& geometry, const FPointerEvent& event, int32& outRow, int32& outColumn) const
+        {
+            const FVector2D local = geometry.AbsoluteToLocal(event.GetScreenSpacePosition());
+            const FVector2D size = geometry.GetLocalSize();
+
+            if (size.X <= 0.f || size.Y <= 0.f || local.X < 0.f || local.Y < 0.f || local.X >= size.X || local.Y >= size.Y)
+                return false;
+
+            outColumn = FMath::Clamp(FMath::FloorToInt(local.X / size.X * m_columns), 0, m_columns - 1);
+            outRow = FMath::Clamp(FMath::FloorToInt(local.Y / size.Y * m_rows), 0, m_rows - 1);
+            return true;
+        }
+
+        int32 m_rows = 1;
+        int32 m_columns = 1;
+        FOnBoardPressed m_onPressed;
+        FOnBoardDragged m_onDragged;
+
+        bool m_pressed = false;
+        bool m_placing = true;
+        FIntPoint m_lastCell = FIntPoint(INDEX_NONE, INDEX_NONE);
+    };
+
+    ///
+    /// Root of the setup screen: closes it with Android Back or Escape.
+    /// Takes keyboard focus once it is shown, so the key reaches it without any click.
+    ///
+    class STrainingSetupKeys : public SCompoundWidget
+    {
+    public:
+        SLATE_BEGIN_ARGS(STrainingSetupKeys) {}
+            SLATE_EVENT(FSimpleDelegate, OnBack)
+            SLATE_DEFAULT_SLOT(FArguments, Content)
+        SLATE_END_ARGS()
+
+        void Construct(const FArguments& args)
+        {
+            m_onBack = args._OnBack;
+
+            ChildSlot
+            [
+                args._Content.Widget
+            ];
+        }
+
+        virtual bool SupportsKeyboardFocus() const override { return true; }
+
+        virtual FReply OnKeyDown(const FGeometry& geometry, const FKeyEvent& keyEvent) override
+        {
+            if (keyEvent.GetKey() == EKeys::Android_Back || keyEvent.GetKey() == EKeys::Escape)
+            {
+                m_onBack.ExecuteIfBound();
+                return FReply::Handled();
+            }
+
+            return FReply::Unhandled();
+        }
+
+        virtual void Tick(const FGeometry& geometry, const double currentTime, const float deltaTime) override
+        {
+            SCompoundWidget::Tick(geometry, currentTime, deltaTime);
+
+            if (!m_focused && FSlateApplication::IsInitialized())
+            {
+                FSlateApplication::Get().SetAllUserFocus(SharedThis(this), EFocusCause::SetDirectly);
+                m_focused = true;
+            }
+        }
+
+    private:
+        FSimpleDelegate m_onBack;
+        bool m_focused = false;
+    };
 
     // Plain colored button: click area with a flat background and a caption
     TSharedRef<SWidget> MakeTextButton(const TAttribute<FText>& text, const TAttribute<FSlateColor>& color,
@@ -126,7 +284,10 @@ TSharedRef<SWidget> UTrainingSetupWidget::RebuildWidget()
         });
     }
 
-    return SNew(SOverlay)
+    return SNew(STrainingSetupKeys)
+        .OnBack_Lambda([this]() { OnBackClicked(); })
+        [
+        SNew(SOverlay)
         + SOverlay::Slot()
         [
             SNew(SImage)
@@ -161,6 +322,7 @@ TSharedRef<SWidget> UTrainingSetupWidget::RebuildWidget()
             [
                 BuildBoard(EGameSide::Federation)
             ]
+        ]
         ];
 }
 
@@ -208,7 +370,25 @@ TSharedRef<SWidget> UTrainingSetupWidget::BuildBoard(const EGameSide side)
             .BorderBackgroundColor(sides.GetTeamColor(side))
             .Padding(4.f)
             [
-                grid
+                SNew(STrainingBoardInput)
+                .Rows(m_boardRows)
+                .Columns(m_boardColumns)
+                .OnPressed_Lambda([this, side](const int32 row, const int32 column)
+                {
+                    // Press on a free cell paints units while dragging, press on a unit erases them
+                    const bool placing = AtomDestiny::TrainingBoard::FindElementAt(m_board, side, row, column) == INDEX_NONE;
+                    OnCellClicked(side, row, column);
+                    return placing;
+                })
+                .OnDragged_Lambda([this, side](const int32 row, const int32 column, const bool placing)
+                {
+                    const bool occupied = AtomDestiny::TrainingBoard::FindElementAt(m_board, side, row, column) != INDEX_NONE;
+                    if (occupied != placing)
+                        OnCellClicked(side, row, column);
+                })
+                [
+                    grid
+                ]
             ]
         ];
 }
@@ -221,32 +401,23 @@ TSharedRef<SWidget> UTrainingSetupWidget::BuildCell(const EGameSide side, const 
         .WidthOverride(cellSizePx)
         .HeightOverride(cellSizePx)
         [
-            SNew(SButton)
-            .ButtonStyle(&NoBorderButtonStyle())
-            .ContentPadding(0.f)
-            .OnClicked_Lambda([this, side, row, column]()
+            // Input is handled by the whole board (STrainingBoardInput) to support dragging
+            SNew(SBorder)
+            .BorderImage(WhiteBrush())
+            .BorderBackgroundColor_Lambda([this, side, row, column]()
             {
-                OnCellClicked(side, row, column);
-                return FReply::Handled();
+                return FSlateColor(GetCellColor(side, row, column));
             })
+            .HAlign(HAlign_Center)
+            .VAlign(VAlign_Center)
             [
-                SNew(SBorder)
-                .BorderImage(WhiteBrush())
-                .BorderBackgroundColor_Lambda([this, side, row, column]()
+                SNew(STextBlock)
+                .Font(Font(FMath::Max(8, FMath::RoundToInt(cellSizePx * 0.4f))))
+                .ColorAndOpacity(FLinearColor::White)
+                .Text_Lambda([this, side, row, column]()
                 {
-                    return FSlateColor(GetCellColor(side, row, column));
+                    return GetCellText(side, row, column);
                 })
-                .HAlign(HAlign_Center)
-                .VAlign(VAlign_Center)
-                [
-                    SNew(STextBlock)
-                    .Font(Font(FMath::Max(8, FMath::RoundToInt(cellSizePx * 0.4f))))
-                    .ColorAndOpacity(FLinearColor::White)
-                    .Text_Lambda([this, side, row, column]()
-                    {
-                        return GetCellText(side, row, column);
-                    })
-                ]
             ]
         ];
 }
@@ -527,7 +698,18 @@ FText UTrainingSetupWidget::GetCellText(const EGameSide side, const int32 row, c
 
 float UTrainingSetupWidget::GetCellSizePx() const
 {
-    return m_boardHeightPx / FMath::Max(1, m_boardRows) - 2.f * CellPaddingPx;
+    float boardHeight = m_boardHeightPx;
+
+#if PLATFORM_ANDROID || PLATFORM_IOS
+    // Phones: the board takes almost the whole screen height, so cells are as big as possible for fingers
+    UTrainingSetupWidget* self = const_cast<UTrainingSetupWidget*>(this);
+    const float viewportScale = FMath::Max(UWidgetLayoutLibrary::GetViewportScale(self), UE_KINDA_SMALL_NUMBER);
+    const float viewportHeight = UWidgetLayoutLibrary::GetViewportSize(self).Y / viewportScale;
+    if (viewportHeight > MobileBoardMarginPx)
+        boardHeight = viewportHeight - MobileBoardMarginPx;
+#endif
+
+    return boardHeight / FMath::Max(1, m_boardRows) - 2.f * CellPaddingPx;
 }
 
 bool UTrainingSetupWidget::HasUnitsOnBothSides() const
