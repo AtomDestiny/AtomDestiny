@@ -5,7 +5,7 @@ public class AtomDestiny : ModuleRules
     public AtomDestiny(ReadOnlyTargetRules Target) : base(Target)
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
-        CppStandard = CppStandardVersion.Latest;
+        CppStandard = Target.Platform == UnrealTargetPlatform.Android ? CppStandardVersion.Cpp20 : CppStandardVersion.Latest;
         bEnableExceptions = true;
 
         PublicDependencyModuleNames.AddRange(new string[] {
