@@ -1,5 +1,6 @@
 #include "UI/TrainingMainWidget.h"
 
+#include "AtomDestiny/Gameplay/AtomDestinyGameInstance.h"
 #include "AtomDestiny/Gameplay/UnitStorage.h"
 #include "AtomDestiny/Gameplay/UnitCatalog.h"
 #include "AtomDestiny/UI/UnitCardWidget.h"
@@ -106,6 +107,18 @@ void UTrainingMainWidget::EndArmySetup()
 
     m_bArmySetupActive = false;
 
+    HideArmySetupControls();
+
+    UGameplayStatics::SetGamePaused(this, false);
+
+    if (ACommanderController* controller = Cast<ACommanderController>(GetOwningPlayer()))
+    {
+        controller->OnSetupArmyModeChanged(false);
+    }
+}
+
+void UTrainingMainWidget::HideArmySetupControls()
+{
     if (BnStartBattle != nullptr)
     {
         BnStartBattle->SetVisibility(ESlateVisibility::Collapsed);
@@ -120,13 +133,12 @@ void UTrainingMainWidget::EndArmySetup()
     {
         UnitsList->SetVisibility(ESlateVisibility::Collapsed);
     }
+}
 
-    UGameplayStatics::SetGamePaused(this, false);
-
-    if (ACommanderController* controller = Cast<ACommanderController>(GetOwningPlayer()))
-    {
-        controller->OnSetupArmyModeChanged(false);
-    }
+bool UTrainingMainWidget::IsTrainingBoardBattle() const
+{
+    const UAtomDestinyGameInstance* gameInstance = Cast<UAtomDestinyGameInstance>(GetGameInstance());
+    return gameInstance != nullptr && gameInstance->IsTrainingBoardBattle();
 }
 
 void UTrainingMainWidget::OnStartBattleClicked()
@@ -138,7 +150,8 @@ void UTrainingMainWidget::ReturnToMainMenu()
 {
     if (ACommanderController* controller = Cast<ACommanderController>(GetOwningPlayer()))
     {
-        if (!m_bArmySetupActive)
+        // Board battle keeps its layout on the setup boards, not as the on-map layout
+        if (!m_bArmySetupActive && !IsTrainingBoardBattle())
         {
             controller->PersistTacticsLayoutForNextVisit();
         }
@@ -190,7 +203,15 @@ void UTrainingMainWidget::NativeConstruct()
         controller->SetTrainingWidget(this);
     }
 
-    BeginArmySetup();
+    // Units come from the main menu setup boards and fight at once, the on-map setup is not needed
+    if (IsTrainingBoardBattle())
+    {
+        HideArmySetupControls();
+    }
+    else
+    {
+        BeginArmySetup();
+    }
 
     if (UWorld* world = GetWorld())
     {

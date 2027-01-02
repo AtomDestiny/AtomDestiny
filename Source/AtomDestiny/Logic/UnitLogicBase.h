@@ -172,7 +172,7 @@ protected:
 
     // Game unit size
     UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (DisplayName = "Unit size"))
-    EUnitSize m_unitSize = EUnitSize::None;
+    EUnitSize m_unitSize = EUnitSize::Small;
 
     // Unit mineral cost
     UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (DisplayName = "Unit cost"))

@@ -13,10 +13,10 @@ void UUnitMovementComponent::TickComponent(float deltaTime, ELevelTick tickType,
         const FVector actorLocation = GetActorLocation();
         const FVector forwardVector = GetOwner()->GetActorForwardVector();
 
-#ifdef ENABLE_DRAW_DEBUG
+#if ENABLE_DRAW_DEBUG && !PLATFORM_ANDROID
         DrawDebugLine(GetWorld(), actorLocation, actorLocation + velocity * 1000, FColor::Red);
         DrawDebugLine(GetWorld(), actorLocation, actorLocation + forwardVector * 800, FColor::Blue);
-#endif // ENABLE_DRAW_DEBUG
+#endif // ENABLE_DRAW_DEBUG && !PLATFORM_ANDROID
 
         const FRotator rotation = FRotationMatrix::MakeFromX(velocity).Rotator();
         const FRotator desiredRotation = FMath::RInterpTo(GetPawnOwner()->GetActorRotation(),rotation, deltaTime, m_rotationSpeed);

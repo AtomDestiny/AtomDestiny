@@ -6,6 +6,7 @@
 #include "Gameplay/UnitStorage.h"
 #include "Core/ObjectPool/ActorPool.h"
 #include "Core/ActorComponentUtils.h"
+#include "Core/Logger.h"
 #include "Logic/UnitLogic.h"
 #include "Unit/UnitState.h"
 #include "Misc/FloorGrid.h"
@@ -440,7 +441,17 @@ void ACommanderController::TryRestoreTacticsLayout()
     m_tacticsLayoutRestored = true;
 
     UAtomDestinyGameInstance* gameInstance = Cast<UAtomDestinyGameInstance>(GetGameInstance());
-    if (gameInstance == nullptr || !gameInstance->HasSavedTacticsLayout())
+    if (gameInstance == nullptr)
+        return;
+
+    // Came from the setup boards in the main menu: no placement on the map, battle starts at once
+    if (gameInstance->IsTrainingBoardBattle())
+    {
+        SpawnTrainingBoardAndStartBattle(gameInstance->GetTrainingBoard());
+        return;
+    }
+
+    if (!gameInstance->HasSavedTacticsLayout())
         return;
 
     const TArray<FTacticsLayoutElement> savedLayout = gameInstance->GetTacticsLayout();
@@ -452,6 +463,57 @@ void ACommanderController::TryRestoreTacticsLayout()
 
         SpawnTrainingUnitAt(element.unitType, element.side, element.location, element.rotation);
     }
+}
+
+void ACommanderController::SpawnTrainingBoardAndStartBattle(const TArray<FTrainingBoardElement>& board)
+{
+    UWorld* world = GetWorld();
+    if (world == nullptr)
+        return;
+
+    TMap<EGameSide, AFloorGrid*> grids;
+    for (TActorIterator<AFloorGrid> it(world); it; ++it)
+    {
+        grids.Add(it->GetSide(), *it);
+    }
+
+    for (const FTrainingBoardElement& element : board)
+    {
+        if (element.unitType == EADUnitType::None)
+            continue;
+
+        AFloorGrid* const* gridPtr = grids.Find(element.side);
+        if (gridPtr == nullptr)
+        {
+            LOG_WARNING(TEXT("Training board: no grid for side %s"), *AtomDestiny::GameSide::ToString(element.side));
+            continue;
+        }
+
+        const AFloorGrid* grid = *gridPtr;
+
+        // Board row 0 is the far edge of the grid (max X for the top camera), board columns go along grid Y
+        const int32 firstCellX = grid->GetCellCountX() - element.row - element.size;
+        const int32 lastCellX = grid->GetCellCountX() - 1 - element.row;
+        const int32 firstCellY = element.column;
+        const int32 lastCellY = element.column + element.size - 1;
+
+        if (firstCellX < 0 || lastCellX >= grid->GetCellCountX() || firstCellY < 0 || lastCellY >= grid->GetCellCountY())
+        {
+            LOG_WARNING(TEXT("Training board: unit at row %d column %d does not fit the %s grid"), element.row, element.column, *AtomDestiny::GameSide::ToString(element.side));
+            continue;
+        }
+
+        // Center of the square occupied by the unit
+        const FVector center = (grid->GetCellCenterWorld(firstCellX, firstCellY) + grid->GetCellCenterWorld(lastCellX, lastCellY)) * 0.5f;
+
+        FVector groundLocation = center;
+        ProjectToGround(center, groundLocation);
+
+        SpawnTrainingUnitAt(element.unitType, element.side, groundLocation, ComputeFacingRotation(groundLocation, element.side));
+    }
+
+    // Hides the grids and activates the spawned units on the next tick
+    OnSetupArmyModeChanged(false);
 }
 
 void ACommanderController::TryPlaceUnitAtCursor()

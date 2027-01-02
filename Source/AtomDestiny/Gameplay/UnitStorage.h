@@ -90,6 +90,8 @@ namespace AtomDestiny
             return NSLOCTEXT("AtomDestiny", "UnitTypeLancer", "Lancer");
         case EADUnitType::Hunter:
             return NSLOCTEXT("AtomDestiny", "UnitTypeHunter", "Hunter");
+        case EADUnitType::Launcher:
+            return NSLOCTEXT("AtomDestiny", "UnitTypeLauncher", "Launcher");
         default:
             return FText::GetEmpty();
         }

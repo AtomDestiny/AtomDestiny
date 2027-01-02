@@ -10,12 +10,14 @@ namespace AtomDestiny
         UnitStorage& storage = UnitStorage::Instance();
 
         const UAtomDestinyUnitSettings* unitSettings = GetDefault<UAtomDestinyUnitSettings>();
+
         if (unitSettings == nullptr)
         {
             return;
         }
 
         const TMap<EADUnitType, FUnitInfo>& catalog = unitSettings->GetUnits();
+
         if (catalog.Num() == 0)
         {
             return;
