@@ -15,7 +15,7 @@ enum class EADUnitType : uint8
 };
 
 ///
-/// Unit death match size.
+/// Unit match size.
 /// Also, it uses at Battle mode, as Unit energy consumption.
 ///
 UENUM(BlueprintType)
@@ -23,8 +23,7 @@ enum class EUnitSize : uint8
 {
     Small = 0,
     Medium,
-    Huge,
-    None
+    Huge
 };
 
 ///
@@ -44,4 +43,18 @@ namespace AtomDestiny::Unit
     constexpr static double MinRandomScan = 0.020;
     constexpr static double MaxRandomScan = 0.180;
 
+    inline uint32_t GetCellSize(const EUnitSize size)
+    {
+        switch (size)
+        {
+        case EUnitSize::Small:
+            return 1;
+        case EUnitSize::Medium:
+            return 2;
+        case EUnitSize::Huge:
+            return 3;
+        }
+
+        return 0;
+    }
 } // namespace AtomDestiny::Unit

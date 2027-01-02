@@ -4,6 +4,7 @@
 #include "AtomDestiny/Gameplay/SideStorage.h"
 #include "AtomDestiny/Gameplay/UnitCatalog.h"
 #include "AtomDestiny/Gameplay/UnitStorage.h"
+#include "AtomDestiny/Logic/Logic.h"
 
 #include <Blueprint/WidgetLayoutLibrary.h>
 #include <Engine/Texture2D.h>
@@ -47,10 +48,19 @@ namespace
         return FCoreStyle::GetDefaultFontStyle("Bold", size);
     }
 
+    // Board size comes from the unit size set on the prefab logic (ILogic::GetSize)
     int32 GetUnitCellSize(const EADUnitType type)
     {
         const TOptional<FUnitInfo> info = AtomDestiny::UnitStorage::Instance().GetInfo(type);
-        return info.IsSet() ? FMath::Clamp(info->cellSize, 1, 3) : 1;
+        if (!info.IsSet() || info->prefab == nullptr)
+            return 1;
+
+        const APawn* prefab = info->prefab.GetDefaultObject();
+        const ILogic* logic = prefab != nullptr ? Cast<ILogic>(prefab->FindComponentByInterface(ULogic::StaticClass())) : nullptr;
+        if (logic == nullptr)
+            return 1;
+
+        return FMath::Max(1, static_cast<int32>(AtomDestiny::Unit::GetCellSize(logic->GetSize())));
     }
 
     // Space above and below the board on phones: side title and margins
