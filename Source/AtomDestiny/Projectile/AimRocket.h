@@ -7,7 +7,7 @@
 ///
 /// Represents "Aimed" rocket.
 /// Current rocket will lock the target after launch.
-/// 
+///
 UCLASS(ClassGroup=(AtomDestiny), meta=(BlueprintSpawnableComponent))
 class ATOMDESTINY_API AAimRocket : public ARocketBase
 {
@@ -17,6 +17,5 @@ public:
     explicit AAimRocket(const FObjectInitializer& objectInitializer = FObjectInitializer::Get());
 
 protected:
-    void Tick(float deltaSeconds) override;
     void Launch() override;
 };

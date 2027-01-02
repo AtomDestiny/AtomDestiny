@@ -25,6 +25,8 @@ protected:
     void NotifyActorBeginOverlap(AActor* other) override;
     void Tick(float deltaSeconds) override;
 
+    virtual void Move(const float deltaSeconds);
+
     FVoidCoroutine LockOn();
 
     // moves trace to rocket engine, call it after rocket movement
@@ -53,7 +55,7 @@ protected:
 
     UPROPERTY(EditAnywhere, BlueprintReadWrite, meta = (DisplayName = "Box collider"))
     TObjectPtr<UBoxComponent> m_boxCollider;
-    
+
     bool m_locked = false;
     bool m_launched = false;
 

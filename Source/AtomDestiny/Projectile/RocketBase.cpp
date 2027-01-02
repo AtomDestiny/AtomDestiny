@@ -57,12 +57,15 @@ void ARocketBase::Launch()
 
     check(m_tracePrefab != nullptr);
     check(m_rocketEngine != nullptr);
+    check(m_parameters.target != nullptr);
     ensureMsgf(m_parameters.explosionRadius > 0.0, TEXT("Rocket %s launched by weapon with zero explosion radius"), *GetName());
 
     const FVector enginePoint = m_rocketEngine->GetComponentLocation();
     const FQuat lookRotation = FQuat::MakeFromRotationVector(m_rocketEngine->GetForwardVector());
 
     m_trace = AtomDestiny::ObjectPool::Instance().Spawn(m_tracePrefab, enginePoint, lookRotation);
+
+    SetOwner(nullptr);
 }
 
 void ARocketBase::OnDisabled()
@@ -124,15 +127,32 @@ void ARocketBase::Tick(float deltaSeconds)
     {
         AtomDestiny::ObjectPool::Instance().Spawn(m_impactPrefab, GetActorTransform().GetLocation(), FQuat::Identity);
         AtomDestiny::ObjectPool::Instance().Despawn(this);
+
+        return;
     }
+
+    Move(deltaSeconds);
+    UpdateTrace();
+}
+
+void ARocketBase::Move(const float deltaSeconds)
+{
+    if (m_locked)
+    {
+        const FVector actorPosition = GetActorLocation();
+        const FVector targetVector = m_parameters.target.IsValid() ? m_parameters.target->GetActorLocation() - actorPosition : m_points.targetPosition - actorPosition;
+        const FQuat targetRotation = targetVector.ToOrientationQuat();
+
+        SetActorRotation(FMath::QInterpConstantTo(GetActorQuat(), targetRotation, deltaSeconds, m_angularSpeed));
+    }
+
+    SetActorLocation(GetActorLocation() + GetActorForwardVector() * m_speed * deltaSeconds);
 }
 
 void ARocketBase::UpdateTrace() const
 {
     if (!m_trace.IsValid())
-    {
         return;
-    }
 
     m_trace->SetActorLocation(m_rocketEngine->GetComponentLocation());
     m_trace->SetActorRotation(FQuat::FindBetweenVectors(m_rocketEngine->GetForwardVector(), FVector::ForwardVector));
